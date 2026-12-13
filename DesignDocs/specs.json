@@ -1,0 +1,83 @@
+{
+  "_notice": "전부 가상 데이터입니다. 실제 회사·게임 자료가 아닙니다. 제원 표(스펙 시트): 무기별 목표. 변경안 결과를 이 표와 비교해 어긋나면 경고합니다.",
+  "version": 1,
+  "weapons": [
+    {
+      "id": "VK-30",
+      "lyra_weapon": "Rifle",
+      "aliases": ["VK30", "라이플", "돌격소총"],
+      "targets": [
+        {
+          "id": "vk30-spread-aim-10", "metric": "SpreadAtShot",
+          "condition": { "shot_index": 10, "aiming": true, "standing_still": true },
+          "compare": "LessEqual", "value": 2.5, "unit": "deg",
+          "sources": ["vk30-design-spec-v2", "meeting-2026-10-10"],
+          "sim_current": 2.88, "sim_basis": "simulated", "note": "S2 시뮬 2.8815(PIE 실측 2.882와 일치). 목표 위반"
+        },
+        {
+          "id": "vk30-maxspread-hip-30", "metric": "MaxSpread",
+          "condition": { "shot_count": 30, "aiming": false, "standing_still": true },
+          "compare": "LessEqual", "value": 10.0, "unit": "deg",
+          "sources": ["vk30-design-spec-v2"],
+          "sim_current": 11.33, "sim_basis": "simulated", "note": "S2 시뮬 11.328(S1 추정 12.0을 고침). 목표 위반"
+        },
+        {
+          "id": "vk30-recovery", "metric": "RecoveryTime",
+          "condition": { "shot_count": 10, "aiming": true, "standing_still": true },
+          "compare": "LessEqual", "value": 1.5, "unit": "s",
+          "sources": ["vk30-design-spec-v2"],
+          "sim_current": 1.13, "sim_basis": "measured", "note": "PIE 실측과 시뮬 일치(1.1333s)"
+        },
+        {
+          "id": "vk30-ttk-20m-body", "metric": "ShotsToKill",
+          "condition": { "distance_m": 20, "weak_spot": false },
+          "compare": "LessEqual", "value": 9, "unit": "shots",
+          "sources": ["vk30-design-spec-v2", "vk30-ttk-analysis"],
+          "sim_current": 9, "sim_basis": "computed", "note": "100 / 12 올림"
+        },
+        {
+          "id": "vk30-magazine", "metric": "MagazineSize",
+          "condition": {},
+          "compare": "Equal", "value": 30, "unit": "rounds",
+          "sources": ["vk30-design-spec-v2", "patchnotes-1.4", "balance-guide-2026q3"],
+          "sim_current": 30, "sim_basis": "measured", "note": "에셋 값"
+        }
+      ]
+    },
+    {
+      "id": "HX-12",
+      "lyra_weapon": "Pistol",
+      "aliases": ["HX12", "권총"],
+      "targets": [
+        {
+          "id": "hx12-spread-aim-5", "metric": "SpreadAtShot",
+          "condition": { "shot_index": 5, "aiming": true, "standing_still": true },
+          "compare": "LessEqual", "value": 5.0, "unit": "deg",
+          "sources": ["hx12-design-spec", "playtest-2026-11-hx12-survey"],
+          "sim_current": 5.98, "sim_basis": "simulated", "note": "S2 시뮬 5.978. 목표 위반"
+        },
+        {
+          "id": "hx12-recovery", "metric": "RecoveryTime",
+          "condition": { "shot_count": 5, "aiming": true, "standing_still": true },
+          "compare": "LessEqual", "value": 0.5, "unit": "s",
+          "sources": ["hx12-design-spec", "meeting-2026-11-18"],
+          "sim_current": 0.78, "sim_basis": "simulated", "note": "current 문서끼리 충돌: 설정서 0.5s, 회의록 0.8s. 사람이 결정해야 함. S2 시뮬 0.7833: 0.5 기준 위반, 0.8 기준 통과"
+        },
+        {
+          "id": "hx12-ttk-10m-body", "metric": "ShotsToKill",
+          "condition": { "distance_m": 10, "weak_spot": false },
+          "compare": "LessEqual", "value": 6, "unit": "shots",
+          "sources": ["hx12-design-spec", "balance-guide-2026q3"],
+          "sim_current": 6, "sim_basis": "computed", "note": "100 / 18 올림"
+        },
+        {
+          "id": "hx12-magazine", "metric": "MagazineSize",
+          "condition": {},
+          "compare": "Equal", "value": 12, "unit": "rounds",
+          "sources": ["hx12-design-spec", "patchnotes-1.4", "balance-guide-2026q3"],
+          "sim_current": 12, "sim_basis": "measured", "note": "에셋 값"
+        }
+      ]
+    }
+  ]
+}

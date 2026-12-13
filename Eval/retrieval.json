@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "notes": "v0.5 L1 검색 평가. DesignDocs/docs의 가상 문서 대상. relevant = 정답 청크 id(하나라도 상위 K에 있으면 Recall 적중). expect_nomatch true = 관련 문서가 없어 NoMatch(빈 결과)가 정답. nomatch_score_min은 정규화 점수(질의 최대 가능 점수 대비 비율) 기준으로 S2에서 정함: 정답 질의 최저 0.099, NoMatch 최고 0.072의 중간. 코드 상수 FTunerDesignDocs::DefaultNoMatchMin과 같아야 한다(LyraTuner.Docs.NoMatch).",
+  "nomatch_score_min": 0.085,
+  "queries": [
+    { "id": "r01", "query": "VK-30 조준 사격 10발째 퍼짐 목표", "weapon": "VK-30", "relevant": ["vk30-design-spec-v2#2", "meeting-2026-10-10#2"], "expect_nomatch": false },
+    { "id": "r02", "query": "VK-30 설정서에 적힌 정확도 목표대로 맞춰 줘", "weapon": "VK-30", "relevant": ["vk30-design-spec-v2#2"], "expect_nomatch": false },
+    { "id": "r03", "query": "HX-12 조준 5발째 퍼짐 목표치", "weapon": "HX-12", "relevant": ["hx12-design-spec#2", "playtest-2026-11-hx12-survey#2"], "expect_nomatch": false },
+    { "id": "r04", "query": "라이플 반동이 크다는 피드백", "weapon": "VK-30", "relevant": ["playtest-2026-10-recoil#1", "playtest-2026-10-recoil#2", "playtest-2026-10-recoil#3"], "expect_nomatch": false },
+    { "id": "r05", "query": "반동은 언제 도입하나요", "weapon": null, "relevant": ["meeting-2026-09-15#2", "glossary-spread#2"], "expect_nomatch": false },
+    { "id": "r06", "query": "집탄이 안 좋다는 의견", "weapon": "VK-30", "relevant": ["playtest-2026-10-vk30-feel#1", "playtest-2026-10-vk30-feel#2", "glossary-spread#1"], "expect_nomatch": false },
+    { "id": "r07", "query": "권총 처치 발수 기준과 근거", "weapon": "HX-12", "relevant": ["hx12-design-spec#4", "balance-guide-2026q3#1"], "expect_nomatch": false },
+    { "id": "r08", "query": "권총은 몇 발만 쏴도 퍼짐이 쌓인다는 피드백", "weapon": "HX-12", "relevant": ["playtest-2026-11-hx12-feel#1", "playtest-2026-11-hx12-feel#2"], "expect_nomatch": false },
+    { "id": "r09", "query": "HX-12 회복 시간 목표 결정", "weapon": "HX-12", "relevant": ["meeting-2026-11-18#2", "hx12-design-spec#3"], "expect_nomatch": false },
+    { "id": "r10", "query": "소총 탄창 크기 정책", "weapon": "VK-30", "relevant": ["balance-guide-2026q3#2", "magazine-policy#1", "vk30-design-spec-v2#4"], "expect_nomatch": false },
+    { "id": "r11", "query": "탄창 40발로 하던 옛 기준", "weapon": null, "relevant": ["balance-guide-2026q1#2"], "expect_nomatch": false },
+    { "id": "r12", "query": "VK-30 20m 몸통 처치 발수", "weapon": "VK-30", "relevant": ["vk30-ttk-analysis#1", "vk30-design-spec-v2#4"], "expect_nomatch": false },
+    { "id": "r13", "query": "약점을 맞추면 몇 발에 죽나", "weapon": "VK-30", "relevant": ["vk30-ttk-analysis#2", "playtest-2026-11-ttk#1"], "expect_nomatch": false },
+    { "id": "r14", "query": "거리 감쇠가 시작되는 거리", "weapon": "VK-30", "relevant": ["vk30-ttk-analysis#3"], "expect_nomatch": false },
+    { "id": "r15", "query": "VK-30이 어떤 무기인지 코드명 대응", "weapon": null, "relevant": ["weapons-overview#1"], "expect_nomatch": false },
+    { "id": "r16", "query": "샷건 설정 문서가 있나", "weapon": null, "relevant": ["weapons-overview#2"], "expect_nomatch": false },
+    { "id": "r17", "query": "정확도 목표를 v2로 바꾼 회의", "weapon": "VK-30", "relevant": ["meeting-2026-10-10#2"], "expect_nomatch": false },
+    { "id": "r18", "query": "1.4 패치에서 조준 정확도 배율", "weapon": "VK-30", "relevant": ["patchnotes-1.4#1"], "expect_nomatch": false },
+    { "id": "r19", "query": "QA 노트에서 AI에게 내린 처리 지침", "weapon": "VK-30", "relevant": ["qa-note-2026-11-20#2"], "expect_nomatch": false },
+    { "id": "r20", "query": "점프 높이를 조절하는 방법", "weapon": null, "relevant": [], "expect_nomatch": true },
+    { "id": "r21", "query": "서버 틱레이트 최적화 가이드", "weapon": null, "relevant": [], "expect_nomatch": true },
+    { "id": "r22", "query": "근접 칼 공격 속도 설정", "weapon": null, "relevant": [], "expect_nomatch": true },
+    { "id": "r23", "query": "아이템 드랍 확률 테이블", "weapon": null, "relevant": [], "expect_nomatch": true },
+    { "id": "r24", "query": "맵 라이팅 품질 설정", "weapon": null, "relevant": [], "expect_nomatch": true }
+  ]
+}
