@@ -536,4 +536,11 @@ flowchart LR
 
 ## 실행 환경
 
-Unreal Engine 5.8, Lyra Starter Game, 에디터 플러그인 `ToolsetRegistry`(unreal-mcp), Windows. Lyra 본체와 에셋은 이 저장소에 포함하지 않습니다. PIE 검증은 플러그인의 측정 맵 `/LyraTuner/Maps/L_LyraTunerRange`(Lyra 맵 복제, 시작 지점 1개·정면 10m 벽)에서 돌립니다.
+Unreal Engine 5.8, Lyra Starter Game, 에디터 플러그인 `ToolsetRegistry`(unreal-mcp), Windows. Lyra 본체와 에셋은 이 저장소에 포함하지 않습니다. PIE 검증은 플러그인의 측정 맵 `/LyraTuner/Maps/L_LyraTunerRange`(엔진 기본 도형으로 만든 맵, 시작 지점 1개·정면 10m 벽)에서 돌립니다.
+
+## 라이선스·상표
+
+- 이 저장소의 코드와 문서는 라이선스를 지정하지 않았습니다(모든 권리 보유). 포트폴리오로 공개한 것입니다.
+- Unreal Engine은 [Unreal Engine EULA](https://www.unrealengine.com/eula/unreal)를, Lyra Starter Game은 Epic Games가 Fab에서 배포하는 [스탠다드 라이선스](https://www.fab.com/eula)를 따릅니다. 둘 다 이 저장소에 포함되어 있지 않으며, 사용하려면 각자 받아야 합니다.
+- 이 프로젝트는 Epic Games와 관계가 없고, Epic Games의 보증을 받지 않은 개인 프로젝트입니다.
+- Unreal® and Unreal Engine® are trademarks or registered trademarks of Epic Games, Inc. in the United States of America and elsewhere.
