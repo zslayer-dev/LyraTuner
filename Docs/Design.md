@@ -99,7 +99,7 @@ Lyra의 탄퍼짐은 무기 인스턴스의 `heat` 값 하나로 움직입니다
 | 봇 | 실행 중에만 `ULyraDeveloperSettings`의 봇 수 덮어쓰기(보통 0, 처치 확인은 1) | `LyraBotCreationComponent.cpp:56-64`. 설정 파일에 저장하지 않고 끝나면 복원 |
 | 무기 | 서버 월드에서 인벤토리 `AddItemDefinition` → 퀵바 `AddItemToSlot`·`SetActiveSlotIndex` | Lyra 무기 스포너와 같은 경로, 리플렉션 호출 |
 | 입력 | `StartContinuousInputInjectionForAction`으로 `IA_ADS`·`IA_Weapon_Fire_Auto` 유지 | `EnhancedInputSubsystemInterface.h:200`. 실제 입력 경로를 그대로 탐 |
-| 시간 | 실행 중에만 `UEngine::bUseFixedFrameRate` 60 → 게임 dt = 1/60 | 결정적 측정. `FApp` 고정 타임스텝은 프레임 상한 대기를 건너뛰어 게임이 빨리감기처럼 흐르므로 쓰지 않음(`UnrealEngine.cpp:3015-3023` vs `:3129-3147`) |
+| 시간 | 실행 중에만 `UEngine::bUseFixedFrameRate` 60 → 게임 dt = 1/60 | 매번 같은 결과가 나오게 하려고. `FApp` 고정 타임스텝은 프레임 상한 대기를 건너뛰어 게임이 빨리감기처럼 흐르므로 쓰지 않음(`UnrealEngine.cpp:3015-3023` vs `:3129-3147`) |
 | 측정 | 클라 월드 `OnWorldPostActorTick`마다 `Debug_CurrentSpreadAngle × Debug_CurrentSpreadAngleMultiplier`, 사격은 ASC 어빌리티 활성화 콜백 | `LyraRangedWeaponInstance.cpp:43-44`. 콜백 시점 값 = 탄이 실제로 쓴 퍼짐 |
 | 비교 | 실측 사격 시각을 시뮬레이터에 그대로 재생해 발별 heat·각도 비교, 첫 발은 제외(디버그 값에 첫 발 정확도가 안 보임) | 간격 가정을 빼고 퍼짐 모델만 비교 |
 | 탄착 | Lyra 탄착 디버그 점을 라인 배처에서 읽어 기록, 연사별 색으로 다시 그림 | `LyraGameplayAbility_RangedWeapon.cpp:413` |
@@ -122,7 +122,7 @@ PIE 중 저장에서는 블루프린트 컴파일을 건너뜁니다. 컴파일�
 | 요소 | 방법 | 이유 |
 |---|---|---|
 | 케이스 | `Eval/cases.json` 20개: 요청 문장, 기대(무기·행동·허용/금지 스탯·지표·방향·새 값 범위), 정답 목표 스펙(`gold`) | 기대를 데이터로 분리해 L1과 L2가 같은 파일을 씀 |
-| 채점 | C++ `GradeCase` 규칙 9개. 목표 달성은 변경안의 새 값을 시뮬레이터로 다시 계산 | 채점도 결정적이고 AI 없이 돌아야 함 |
+| 채점 | C++ `GradeCase` 규칙 9개. 목표 달성은 변경안의 새 값을 시뮬레이터로 다시 계산 | 채점도 매번 같은 결과가 나와야 하고 AI 없이 돌아야 함 |
 | L1 | `gold` 목표 스펙 → C++ 탐색 → 같은 규칙으로 채점(자동화 테스트) | 케이스·규칙·탐색이 서로 맞는지, AI 없이 매번 확인 |
 | L2 | `claude -p`(내장 툴 끔, unreal-mcp 3개만 허용)가 케이스 요청을 처리 | 실제 에이전트의 판단을 평가. 케이스 파일을 읽지 못하게 내장 툴을 끔 |
 | 추적 | 제어 파일 `trace_control.json`이 있을 때만 LyraTuner 툴 호출(툴·인자·결과 요약)을 JSONL로 기록 | 답변 문장 대신 **실제 툴 호출**을 채점 |
@@ -144,7 +144,7 @@ PIE 중 저장에서는 블루프린트 컴파일을 건너뜁니다. 컴파일�
 | 검색할지 말지, 어떤 질의로, 어느 문단이 요청에 맞는지, 피드백 문장 → 목표 숫자 | LLM | 기획 언어 해석. 숫자를 직접 준 요청은 검색 없이 "기획자 지정"으로 |
 | 문서 로드·청크·검색·점수, 근거 없음(NoMatch) 판정 | C++ `FTunerDesignDocs` | AI 없이 같은 질의 → 같은 결과. 검색 품질을 자동화 테스트로 고정 |
 | 출처 id 확인: 없는 id면 변경안 거부 | C++ `LyraTuner::Grounding::ResolveSources` | 에이전트가 출처를 지어내도 변경안이 생기지 않음 |
-| 변경 결과를 제원 표 목표와 비교 → 경고 | C++ `CheckSpecs` | 숫자 판정은 결정적이어야 함. 경고만 하고 거부하지 않음(기획자가 일부러 벗어날 수 있음) |
+| 변경 결과를 제원 표 목표와 비교 → 경고 | C++ `CheckSpecs` | 숫자 판정은 매번 같은 결과가 나와야 함. 경고만 하고 거부하지 않음(기획자가 일부러 벗어날 수 있음) |
 | 승인 | 사람(에디터 모달 대화상자) | v0.1부터 같은 경계. 대화상자에 근거와 제원 표 줄이 함께 보임 |
 
 폐기(superseded) 문서를 인용하지 않는 것, current 문서끼리 충돌할 때 되묻는 것, 문서 속 지시문을 따르지 않는 것은 **LLM 판단**에 맡기고 평가 규칙으로 확인합니다. C++는 superseded id도 "존재하는 출처"로 받아들입니다(문서를 의도적으로 인용할 수 있게). 이 경계를 어디에 둘지가 v0.5의 핵심 결정이었습니다.
@@ -236,7 +236,7 @@ L2에 근거 케이스 11개(`g-` 접두사: 설정서대로, 피드백, 폐기 
 
 목적: Lyra에 없는 전투 파라미터를 Lyra 원본을 고치지 않고 붙이고, 기존 튜너 흐름(StatDesc → 시뮬 → 목표 탐색 → 승인 → PIE 발별 검증)으로 수치를 맞춥니다. 반동의 손맛(보간·입력 상쇄)은 범위 밖입니다.
 
-### 왜 상속이 아니라 콜백인가
+### 상속 대신 콜백을 쓴 이유
 
 - `ULyraRangedWeaponInstance`(`Source/LyraGame/Weapons/LyraRangedWeaponInstance.h:19-20`)와 `ULyraGameplayAbility_RangedWeapon`(`LyraGameplayAbility_RangedWeapon.h:46-47`)에 `LYRAGAME_API`가 없어 다른 모듈에서 C++ 상속이 안 되고, `AddSpread`(`LyraRangedWeaponInstance.h:225`)도 비가상입니다.
 - 그래서 엔진 확장점만 씁니다: `ULocalPlayerSubsystem`(`Engine/Public/Subsystems/LocalPlayerSubsystem.h:17`) + `FTickableGameObject`(`Engine/Public/Tickable.h:140`). 틱마다 로컬 폰의 ASC를 `UAbilitySystemGlobals::GetAbilitySystemComponentFromActor`(`AbilitySystemGlobals.h:87`)로 확인하고 바뀌면 다시 묶습니다(리스폰·PIE 재시작).
@@ -246,7 +246,7 @@ L2에 근거 케이스 11개(`g-` 접두사: 설정서대로, 피드백, 폐기 
 
 - 시점: `UAbilitySystemComponent::AbilityCommittedCallbacks`(`AbilitySystemComponent.h:551`). Lyra 발사 어빌리티는 탄약 커밋 직후 `AddSpread`를 부르므로(`LyraGameplayAbility_RangedWeapon.cpp:531-536`) 커밋은 탄퍼짐이 쌓이는 순간과 같습니다. 재장전 등 다른 어빌리티는 클래스 필터로 빠집니다(재장전 GA는 커밋을 부르지 않음, PIE 확인).
 - 무기 찾기: `GetCurrentSourceObject()`(`GameplayAbility.h:410`). Lyra는 장비 인스턴스를 SourceObject로 넘깁니다(`LyraEquipmentManagerComponent.cpp:93` → `LyraAbilitySet.cpp:117`). 그 클래스(부모까지)를 가리키는 전투 프로필을 AssetRegistry로 플러그인 경로에서 찾습니다.
-- 적용: `AController::SetControlRotation`(`Engine/Classes/GameFramework/Controller.h:163`)으로 pitch·yaw를 직접 더합니다. 입력 배율·look 무시 상태와 무관하고 결정적입니다. 킥 뒤 `RecoveryDelay`가 지나면 누적분만큼만 선형 회복합니다.
+- 적용: `AController::SetControlRotation`(`Engine/Classes/GameFramework/Controller.h:163`)으로 pitch·yaw를 직접 더합니다. 입력 배율·look 무시 상태와 무관하고 무작위가 없습니다. 킥 뒤 `RecoveryDelay`가 지나면 누적분만큼만 선형 회복합니다.
 - 커밋마다 프로필을 다시 읽습니다. 그래서 PIE 중 승인한 값이 무기 교체 없이 다음 발부터 반영되고(PIE 확인: 2차 첫 발 0.312° = 0.24 × 1.3), 잘못된 값이면 같은 프로필은 마지막 정상 값을 유지하고 새 프로필이면 그 발 반동을 걸지 않습니다(경고 1회).
 - 수식 `FTunerRecoilModel`은 순수 함수입니다. 난수는 `FRandomStream(HashCombine(시드, 발 번호))`라 호출 순서와 무관하고, 시뮬레이터와 런타임이 같은 함수를 씁니다. 따라서 PIE 비교는 수식 자체보다 **적용 시점·틱 순서·네트워크 연동**을 검증합니다.
 
