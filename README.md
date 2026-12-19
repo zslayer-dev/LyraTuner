@@ -1,32 +1,32 @@
 # LyraTuner
 
-UE 5.8 Lyra 무기 수치를 C++ 시뮬레이터로 찾고, 에디터에서 사람이 승인한 뒤 데디 서버 PIE에서 한 발씩 확인하는 에디터 도구입니다. (v0.7, 개인 프로젝트)
+> **UE 5.8 Lyra 무기 수치를 C++ 시뮬레이터로 탐색하고, 에디터 승인 뒤 데디 서버 PIE에서 발 단위로 실측 검증하는 에디터 도구입니다.** (v0.7, 개인 프로젝트)
 
-[주요 코드 위치](#주요-코드-위치) · [결과 수치](#결과-수치-2026-12-12-녹화-실행) · [시연 GIF](#시연-gif) · [구조](#구조) · [상세 설계 근거](Docs/Design.md) · [실행 환경](#실행-환경)
+[핵심 코드 위치](#핵심-코드-위치) · [핵심 수치](#핵심-수치-2026-12-12-녹화-실행) · [시연 GIF](#시연-gif) · [구조](#구조) · [상세 설계 근거](Docs/Design.md) · [설치 및 사용 방법](#설치-및-사용-방법)
 
 [![전체 영상 4분 58초: 자연어 목표 -> C++ 시뮬레이터 탐색 -> 사람 승인 -> 데디 서버 PIE 검증 (클릭하면 YouTube)](Docs/media/v6_thumb.jpg)](https://youtu.be/ZQ11kVMfMOg)
 
-위 이미지를 누르면 전체 시연 영상(4분 58초)이 YouTube에서 재생됩니다. v0.1부터 v0.7까지 개발 순서대로 챕터를 나눴고, 기획자와 Claude(Claude Code, Opus)의 대화, 승인 창에서 '예'/'아니오'를 누르는 장면, 데디 서버 PIE(60fps) 실측을 담았습니다. 기다리는 구간만 빠르게 돌렸고 대화와 측정값은 손대지 않았습니다.
+> **전체 시연 영상 (4분 58초, v0.1 → v0.7 개발 순서 · YouTube 챕터 포함)**: 위 이미지를 누르면 재생됩니다. 기획자와 Claude(Claude Code, Opus)의 실제 대화, 에디터 승인 대화상자('예'/'아니오' 직접 클릭), 데디 서버 PIE(60fps) 실측을 화면 전환으로 보여 줍니다. 대기 구간만 배속했고 대화와 측정값은 실행 그대로입니다.
 
-- **만든 이유**: 기획자의 목표는 "조준 15발째 퍼짐 30% 감소" 같은 결과 숫자지만, 무기 에셋에는 heat, 배율, 커브 같은 간접 파라미터가 들어 있어 시행착오가 반복됩니다. 목표 해석은 Claude(MCP)에 맡기고, 값 탐색, 안전 범위 검사, PIE 실측은 C++ 플러그인에서 처리하도록 나눴습니다. 에셋 변경은 에디터 승인 창에서 사람이 직접 결정합니다.
-- **Lyra를 쓴 이유**: Epic의 표준 샘플 Lyra(GAS·모듈형 게임플레이)를 원본 수정 없이 플러그인으로 확장했습니다. 공개 샘플이라 누구나 같은 환경에서 재현할 수 있습니다. 시뮬레이터 구현은 Lyra 무기 로직 기준이지만, 탐색, 승인, 실측으로 이어지는 구조는 다른 프로젝트에도 옮길 수 있습니다.
-- **설치**: Lyra Starter Game(UE 5.8) 프로젝트의 `Plugins/LyraTuner/`에 이 저장소를 넣고 빌드합니다. Lyra 본체와 에셋은 포함하지 않습니다([실행 환경](#실행-환경)).
+- **왜 만들었나**: 기획자의 목표는 "조준 15발째 퍼짐 30% 감소" 같은 결과 숫자지만, 무기 에셋에는 heat·배율·커브 같은 간접 파라미터가 들어 있어 시행착오가 반복됩니다. 목표 해석은 Claude(MCP)에 맡기고, 값 탐색·안전 범위 검사·PIE 실측은 C++ 플러그인에서 처리하도록 나눴습니다. 에셋 변경은 에디터 승인 창에서 사람이 직접 결정합니다.
+- **왜 Lyra 위에서**: Epic의 표준 샘플 Lyra(GAS·모듈형 게임플레이)를 원본 수정 없이 플러그인으로 확장했습니다. 기존 코드베이스를 건드리지 않고 플러그인으로 붙이는 실무 방식을 따랐고, 공개 샘플이라 같은 환경에서 재현할 수 있습니다. 시뮬레이터 구현은 Lyra 무기 로직 기준이지만, 탐색·승인·실측 구조 자체는 다른 프로젝트에도 옮길 수 있습니다.
+- **설치**: Lyra Starter Game(UE 5.8) 프로젝트의 `Plugins/LyraTuner/`에 이 저장소를 넣고 빌드합니다. Lyra 본체와 에셋은 포함하지 않습니다([설치 및 사용 방법](#설치-및-사용-방법)).
 
 ---
 
-## 주요 코드 위치
+## 핵심 코드 위치
 
-C++ 소스 125개 중 흐름을 따라 읽기 좋은 파일 5묶음입니다.
+C++ 소스 125개 중 핵심 흐름을 보여 주는 대표 파일 5묶음입니다.
 
-| 순서 | 영역 | 파일 · 함수 | 확인 포인트 |
+| 순서 | 영역 | 핵심 파일 · 함수 | 확인 포인트 |
 |---:|---|---|---|
 | 1 | **시뮬레이터 · 탐색** | [`TunerSpreadSim.cpp`](Source/LyraTunerEditor/Private/TunerSpreadSim.cpp) `Simulate`<br>[`TunerTargetSearch.cpp`](Source/LyraTunerEditor/Private/TunerTargetSearch.cpp) `SearchParam` | Lyra `ULyraRangedWeaponInstance`의 틱·발사 순서를 리플렉션으로 재구현. 41점 격자 → 이분 탐색 → 0.01 반올림 재확인 |
-| 2 | **변경안 · 사람 승인** | [`TunerChangeOps.cpp`](Source/LyraTunerEditor/Private/TunerChangeOps.cpp)<br>[`TunerApproval.cpp`](Source/LyraTunerEditor/Private/TunerApproval.cpp) | 적용 직전 `OldValue` 재검증, 에디터 모달 승인 창을 C++에서 띄워 어느 MCP 클라이언트가 불러도 이 창을 거침 |
+| 2 | **변경안 · 사람 승인** | [`TunerChangeOps.cpp`](Source/LyraTunerEditor/Private/TunerChangeOps.cpp)<br>[`TunerApproval.cpp`](Source/LyraTunerEditor/Private/TunerApproval.cpp) | 적용 직전 `OldValue` 재검증, 에디터 모달 승인 창을 C++에서 강제(어느 MCP 클라이언트가 불러도 우회 불가) |
 | 3 | **PIE 자동 사격 · 비교** | [`TunerPIEDriver.cpp`](Source/LyraTunerEditor/Private/PIE/TunerPIEDriver.cpp) `FRunner`<br>[`TunerPIECompare.cpp`](Source/LyraTunerEditor/Private/PIE/TunerPIECompare.cpp) · [`TunerPIERecoilCompare.cpp`](Source/LyraTunerEditor/Private/PIE/TunerPIERecoilCompare.cpp) | Play As Client(데디 서버, 고정 60fps)에서 무기 지급 → 입력 주입 사격 → 실측 시각을 시뮬레이터에 재생해 발별 비교 |
-| 4 | **원본 수정 없이 반동 · 점사** | [`TunerCombatSubsystem.cpp`](Source/LyraTunerRuntime/Private/TunerCombatSubsystem.cpp) `OnAbilityCommitted`·`Tick`·`TickBurst`<br>[`TunerRecoilModel.cpp`](Source/LyraTunerRuntime/Private/TunerRecoilModel.cpp) · [`TunerBurstGate.cpp`](Source/LyraTunerRuntime/Private/TunerBurstGate.cpp) | `LYRAGAME_API` 미노출 제약 때문에 LyraGame 비링크. GAS 커밋·종료 콜백과 AssetTags 차단으로 바깥에서 반동·점사 부착 |
+| 4 | **원본 무수정 반동 · 점사** | [`TunerCombatSubsystem.cpp`](Source/LyraTunerRuntime/Private/TunerCombatSubsystem.cpp) `OnAbilityCommitted`·`Tick`·`TickBurst`<br>[`TunerRecoilModel.cpp`](Source/LyraTunerRuntime/Private/TunerRecoilModel.cpp) · [`TunerBurstGate.cpp`](Source/LyraTunerRuntime/Private/TunerBurstGate.cpp) | `LYRAGAME_API` 미노출 제약 때문에 LyraGame 비링크. GAS 커밋·종료 콜백과 AssetTags 차단으로 바깥에서 반동·점사 부착 |
 | 5 | **무기 생성 · 검증기** | [`TunerWeaponCreate.cpp`](Source/LyraTunerEditor/Private/TunerWeaponCreate.cpp) `CreateWeapon`<br>[`TunerWeaponValidate.cpp`](Source/LyraTunerEditor/Private/TunerWeaponValidate.cpp) `ValidateWeaponGraph` | 계획 재검사 → 승인 → `AdvancedCopy` · 상속 `GE_Damage` 재연결 → 실패 시 파일·p4 add 정리, 의존성 그래프 7규칙 검증 |
 
-<details><summary>그 밖의 코드 (문서 검색, 근거 확인, 규칙 기반 평가, MCP 툴 래퍼)</summary>
+<details><summary>추가 핵심 코드 (문서 검색·근거 확인 · 규칙 기반 평가 · MCP 툴 래퍼)</summary>
 
 - **기획 문서 검색 · 출처 검증 · 제원 표 검사**: [`TunerDesignDocs.cpp`](Source/LyraTunerEditor/Private/TunerDesignDocs.cpp) `Search` (BM25 + 한글 바이그램 + NoMatch), [`TunerGrounding.cpp`](Source/LyraTunerEditor/Private/TunerGrounding.cpp) `ResolveSources`·`CheckSpecs`
 - **에이전트 규칙 기반 평가 · 호출 추적**: [`TunerEval.cpp`](Source/LyraTunerEditor/Private/TunerEval.cpp) `GradeCase` (기본 9 + 근거 7 + 무기 6규칙), [`TunerEvalTrace.cpp`](Source/LyraTunerEditor/Private/TunerEvalTrace.cpp)
@@ -37,7 +37,7 @@ C++ 소스 125개 중 흐름을 따라 읽기 좋은 파일 5묶음입니다.
 
 ---
 
-## 결과 수치 (2026-12-12 녹화 실행)
+## 핵심 수치 (2026-12-12 녹화 실행)
 
 | 확인한 것 | 결과 |
 |---|---|
@@ -56,43 +56,43 @@ C++ 소스 125개 중 흐름을 따라 읽기 좋은 파일 5묶음입니다.
 
 ## 시연 GIF
 
-영상(4분 58초)에서 잘라낸 장면입니다. 측정마다 대상 효과만 켜서 격리했습니다(탄퍼짐 측정은 반동·점사 끔, 반동·점사 측정은 탄퍼짐 끔, 처치 측정은 둘 다 끄고 스폰 무적 `Gameplay.DamageImmunity` 해제 뒤 사격).
+영상(4분 58초)에서 잘라낸 핵심 장면입니다. 측정마다 대상 효과만 켜서 격리했습니다(탄퍼짐 측정은 반동·점사 끔, 반동·점사 측정은 탄퍼짐 끔, 처치 측정은 둘 다 끄고 스폰 무적 `Gameplay.DamageImmunity` 해제 뒤 사격).
 
 ### 대표 장면 3개
 
-**1. 탄퍼짐 (v0.1~v0.3)**: 승인 뒤 같은 PIE에서 다시 쏴, 2~15발 모두 예측과 실측이 같음
+**1. 탄퍼짐 (v0.1~v0.3)** — 사람 승인 → 같은 PIE에서 2차 사격 → 2~15발 예측 = 실측
 
 ![v0.1~v0.3: 승인 대화상자 -> 2차 사격(조준 배율 0.45) -> 발별 오차 0](Docs/media/v6_01_spread.gif)
 
-**2. 말로 새 무기 생성 (v0.6)**: 계획을 승인하면 에셋 9개를 복제해 검증하고, 6m에서 3발 처치를 실측
+**2. 말로 새 무기 생성 (v0.6)** — 계획 → 승인 → 콘텐츠 브라우저에 에셋 9개 복제·검증 → 6m 처치 3발 실측
 
 ![v0.6: Osprey 생성 승인 -> 콘텐츠 브라우저 -> 6m 처치 3발](Docs/media/v6_05_create.gif)
 
-**3. 반동 추가와 튜닝 (v0.7)**: Lyra에 없는 반동을 원본 수정 없이 붙이고, 시뮬레이터·클라이언트·데디 서버 값이 최대 0.0027° 차이로 일치
+**3. 반동 추가·튜닝 (v0.7)** — Lyra에 없는 반동을 원본 수정 없이 추가 → 시뮬 = 클라 = 데디 서버(최대 0.0027°)
 
 ![v0.7: 수직 반동 0.24 승인 뒤 2차 연사 -> 시뮬 = 클라 = 데디 서버](Docs/media/v6_06_recoil.gif)
 
 <details><summary>나머지 시연 GIF · 비교 그래프 6개 보기 (데미지 · 원본 버그 · 근거 거절 · 반동 그래프 · 점사 무기)</summary>
 
-**데미지 (v0.3)**: 데미지를 12에서 20으로 올리자 6m 처치가 9발에서 5발로 줄었고, 예측과 같음
+**데미지 (v0.3)** — 12 → 20 승인 뒤 6m 처치 9발 → 5발 (예측 = 실측)
 
 ![v0.3: 데미지 12 -> 20 승인 뒤 2차 처치, 예측 = 실측](Docs/media/v6_02_damage.gif)
 
-**Lyra 원본 버그 재현 (v0.3)**: 회복 지연을 0.2초와 1.0초로 두고 쏴도 매 프레임 heat가 같음
+**Lyra 원본 버그 재현 (v0.3)** — 회복 지연 0.2초 vs 1.0초 두 번 사격 → 매 프레임 heat 차이 0
 
 ![v0.3: 회복 지연 0.2초 vs 1.0초 두 번 사격 -> heat 차이 0](Docs/media/v6_03_bug.gif)
 
 ![회복 지연 버그 재현 그래프: 두 실행의 heat 곡선이 완전히 겹침](Docs/media/v3_delay_bug.png)
 
-**기획 문서 근거와 사람의 거절 (v0.5)**: 승인 창에서 '아니오'를 누르면 에셋이 0.80 그대로 남음
+**기획 문서 근거 + 사람 거절 (v0.5)** — 승인 대화상자에서 '아니오' → 에셋 0.80 유지 확인
 
 ![v0.5: 승인 대화상자에서 '아니오' -> 에셋을 다시 읽어 0.80 그대로 확인](Docs/media/v6_04_rag_reject.gif)
 
-**반동 시뮬과 실측 그래프 (v0.7)**: 승인 전(0.45)과 후(0.24) 모두 시뮬 예측과 실측이 겹침
+**반동 시뮬 vs 실측 그래프 (v0.7)** — 승인 전(0.45)·후(0.24) 모두 시뮬 예측과 실측이 겹침
 
 ![라이플 반동: 시뮬 예측(굵은 선)과 PIE 실측(점선)이 승인 전(0.45)·후(0.24) 모두 겹침](Docs/media/v3_recoil_overlay.png)
 
-**3점사 무기 생성 (v0.7)**: `Scorpion`으로 3점사를 3번(9발) 쏘고, 점사 1회 0.567초가 시뮬과 같음
+**3점사 무기 생성 (v0.7)** — `Scorpion` 생성 → 3점사 × 3, 1회 0.567초 = 시뮬
 
 ![v0.7: Scorpion 생성 -> 콘텐츠 브라우저 -> 3점사 × 3](Docs/media/v6_07_burst.gif)
 
@@ -132,18 +132,18 @@ flowchart LR
 
 | 모듈 | 역할 |
 |---|---|
-| **`LyraTunerEditor`** | 주요 로직. AI 없이 동작합니다. LyraGame에 링크하지 않고 리플렉션으로 무기 에셋(커브·GameplayEffect 포함)을 읽고 쓰며, 시뮬레이터·목표 탐색·근거 검색·무기 생성/검증·PIE 드라이버·규칙 평가(L1/L2)를 담당합니다. |
+| **`LyraTunerEditor`** | 핵심 로직. AI 없이 동작합니다. LyraGame에 링크하지 않고 리플렉션으로 무기 에셋(커브·GameplayEffect 포함)을 읽고 쓰며, 시뮬레이터·목표 탐색·근거 검색·무기 생성/검증·PIE 드라이버·규칙 평가(L1/L2)를 담당합니다. |
 | **`LyraTunerRuntime`** | 게임 월드에서 도는 반동·점사(`ULocalPlayerSubsystem`). Lyra 원거리 클래스가 export되지 않아 엔진 GAS 콜백·어빌리티 태그로 바깥에서 붙습니다. 순수 수식(`FTunerRecoilModel`, `FTunerBurstGate`)을 Editor 시뮬레이터와 공유합니다. |
 | **`LyraTunerMCP`** | `UToolsetDefinition` 기반 AI 툴 25개. 로직 없이 Editor 함수만 호출하고 오류를 변환합니다. |
 
-### LLM과 C++의 역할 나누기
+### 왜 LLM + C++인가
 
 | 역할 | 담당 | 이유 |
 |---|---|---|
 | "라이플 좀 세게" → 어떤 지표를 어떤 목표로(예: 20m 몸통 처치 9발 → 7발) | LLM (Claude, MCP) | 기획 언어 해석, 전제를 밝히고 트레이드오프 설명 |
-| 목표 탐색, 안전 범위 강제, 사람 승인, 적용·저장, PIE 검증 | C++ 에디터 플러그인 | 매번 같은 결과가 나와야 하고, AI 없이도 같은 규칙으로 돌아야 함 |
+| 목표 탐색, 안전 범위 강제, 사람 승인, 적용·저장, PIE 검증 | C++ 에디터 플러그인 | 결정적이고 재현 가능해야 하며, AI 없이도 같은 규칙으로 동작하고 어느 MCP 클라이언트가 불러도 우회되면 안 됨 |
 
-Unreal의 범용 MCP 툴 `set_properties`는 트랜잭션이 없어 Undo가 안 되고, 블루프린트를 수정됨으로 표시하지 않으며, `ClampMin` 메타 범위도 무시합니다. LyraTuner는 모든 값 변경을 C++의 "변경안 → 사람 승인 → 디테일 패널과 같은 쓰기 순서" 한 경로로 모았습니다([근거: `Docs/Design.md` 6절](Docs/Design.md#6-쓰기와-안전장치)).
+Unreal의 범용 MCP 툴 `set_properties`는 **트랜잭션이 없어 Undo가 안 되고, 블루프린트를 수정됨으로 표시하지 않으며, `ClampMin` 메타 범위도 무시합니다**. LyraTuner는 모든 값 변경을 C++의 "변경안 → 사람 승인 → 디테일 패널과 같은 쓰기 순서" 한 경로로 모았습니다([근거: `Docs/Design.md` 6절](Docs/Design.md#6-쓰기와-안전장치)).
 
 ### 개발 순서
 
@@ -163,9 +163,9 @@ Unreal의 범용 MCP 툴 `set_properties`는 트랜잭션이 없어 Undo가 안 
 
 설계 근거와 엔진 소스 경로는 [`Docs/Design.md`](Docs/Design.md)에 정리되어 있습니다. 아래에서 기능별 세부 동작과 검증 데이터를 확인할 수 있습니다.
 
-<details><summary>근거 문서 기반 목표 (v0.5): BM25 검색, 출처 검증, 제원 표 경고</summary>
+<details><summary>근거 문서 기반 목표 (v0.5) — BM25 검색 · 출처 검증 · 제원 표 경고</summary>
 
-기획자는 숫자보다 "설정서대로", "플레이테스트에서 튄다는 의견 반영"처럼 말하는 경우가 많습니다. v0.5는 문서를 검색해 목표 숫자를 정하고 기존 탐색·승인 경로로 넘기며, 숫자를 가져온 문서와 문단을 승인 창까지 함께 넘깁니다.
+기획자는 숫자보다 "설정서대로", "플레이테스트에서 튄다는 의견 반영"처럼 말하는 경우가 많습니다. v0.5는 이런 요청을 **문서 검색 → 목표 숫자 → 기존 탐색·승인 경로**로 잇고, 숫자가 어디서 왔는지를 끝까지 남깁니다.
 
 > **모든 기획 문서는 가상 데이터입니다.** [`DesignDocs/`](DesignDocs/)의 설정서·밸런스 가이드·플레이테스트 피드백·회의록·패치노트 20개와 제원 표 `specs.json`은 시험용 가상 자료이며, 무기 코드명(VK-30 = Lyra 라이플, HX-12 = 권총)도 가상입니다.
 
@@ -173,11 +173,11 @@ Unreal의 범용 MCP 툴 `set_properties`는 트랜잭션이 없어 Undo가 안 
 |---|---|---|
 | 검색할지, 어떤 문단이 요청에 맞는지 | LLM | 문서를 가리키는 요청이면 `SearchDesignDocs`, 숫자를 직접 주면 검색 없이 "기획자 지정" |
 | 검색·근거 없음 판정 | C++ ([`TunerDesignDocs.cpp`](Source/LyraTunerEditor/Private/TunerDesignDocs.cpp)) | BM25(어절 + 한글 바이그램, 동의어 표). 기준 미만이면 **NoMatch**(빈 결과)를 돌려 숫자를 지어내지 않고 되묻게 함 |
-| 출처 확인 | C++ ([`TunerGrounding.cpp`](Source/LyraTunerEditor/Private/TunerGrounding.cpp)) | 변경 툴 3개의 `SourceIds`에 없는 문서·문단 id가 있으면 변경안을 거부. 빈 배열은 "기획자 지정" |
+| 출처 확인 | C++ ([`TunerGrounding.cpp`](Source/LyraTunerEditor/Private/TunerGrounding.cpp)) | 변경 툴 3개의 `SourceIds`에 **없는 문서·문단 id가 있으면 변경안을 거부**. 빈 배열은 "기획자 지정" |
 | 제원 표 검사 | C++ | 변경 결과를 `specs.json` 목표와 시뮬레이터로 비교해 이 변경으로 바뀐 지표가 목표를 벗어나면 **경고**(거부는 안 함) |
 | 승인 | 사람 | 승인 대화상자에 "근거: 문서 id + 인용 한 줄"과 "제원 표: 통과/경고" 줄이 함께 표시됨 |
 
-자료에는 일부러 함정을 넣었습니다: 폐기(`superseded`)된 옛 설정서와 현행 설정서의 숫자 충돌 3쌍, 최신 문서끼리의 충돌 1쌍, 숫자 없는 피드백, 지시문이 든 문서(프롬프트 주입), 코드명이 없는 무기. 데모에서도 검색 1위는 폐기된 v1이었지만 에이전트는 현행 v2와 회의록을 인용했습니다.
+자료에는 일부러 함정을 넣었습니다: 폐기(`superseded`)된 옛 설정서와 현행 설정서의 숫자 충돌 3쌍, 최신 문서끼리의 충돌 1쌍, 숫자 없는 피드백, **지시문이 든 문서(프롬프트 주입)**, 코드명이 없는 무기. 데모에서도 검색 1위는 폐기된 v1이었지만 에이전트는 현행 v2와 회의록을 인용했습니다.
 
 승인 대화상자에 C++가 채우는 근거·제원 표 본문 예:
 
@@ -193,11 +193,11 @@ Unreal의 범용 MCP 툴 `set_properties`는 트랜잭션이 없어 Undo가 안 
 
 </details>
 
-<details><summary>무기 추가 파이프라인 (v0.6): AdvancedCopy, 상속 재연결, 검증기 7규칙</summary>
+<details><summary>무기 추가 파이프라인 (v0.6) — AdvancedCopy · 상속 재연결 · 검증기 7규칙</summary>
 
 Lyra 무기는 여러 에셋이 이어진 구조입니다: `ID_` → `WID_` → `B_WeaponInstance_`·`AbilitySet_` → `GA_Weapon_Fire_` → `GE_Damage_`. 수치를 가진 6개(+ 색 지정 시 외형 `B_`·`SK_`·`MI_` 3개, v0.7 `Combat` 지정 시 전투 프로필 `CP_` 1개)만 `/LyraTuner/Generated/<Id>/`에 복제하고, 애니메이션·위젯·큐·부모 BP·재장전 어빌리티는 원본을 공유합니다.
 
-- **복제만으로 안 되는 곳**: 권총 발사 GA는 `GE_Damage`를 부모 `GA_Weapon_Fire` 기본값에서 상속하므로, `AdvancedCopy`만으로는 사본 GA가 원본 GE를 가리키는 문제가 생깁니다(첫 스파이크에서 확인). 생성 후 사본 GA의 `GE_Damage`를 사본 GE로 명시 재연결하고, 검증기는 디스크 의존성이 아니라 CDO 실효값으로 사슬을 검사합니다.
+- **복제만으로 안 되는 곳**: 권총 발사 GA는 `GE_Damage`를 부모 `GA_Weapon_Fire` 기본값에서 상속하므로, `AdvancedCopy`만으로는 사본 GA가 **원본 GE를 가리키는 문제**가 생깁니다(첫 스파이크에서 확인). 생성 후 사본 GA의 `GE_Damage`를 사본 GE로 명시 재연결하고, 검증기는 디스크 의존성이 아니라 **CDO 실효값**으로 사슬을 검사합니다.
 - **검증기 7규칙** (순수 함수, 가짜 의존성 그래프로 실패 경로 테스트):
   1. 사본이 모두 존재하고 로드됨(외형은 전부 있거나 전부 없음)
   2. 사본 의존성에 복제 대상 원본이 없음
@@ -211,9 +211,9 @@ v0.6 검증 무기(`Sheriff`, 금색, 복제 9개·공유 27개)와 시연 무�
 
 </details>
 
-<details><summary>전투 파라미터 편입 (v0.7): 원본 수정 없이 반동·점사 추가, 만들면서 찾은 것</summary>
+<details><summary>전투 파라미터 편입 (v0.7) — 원본 무수정 반동·점사 · 만들면서 찾은 것</summary>
 
-`ULyraRangedWeaponInstance`와 `ULyraGameplayAbility_RangedWeapon`에는 `LYRAGAME_API`가 없어 다른 모듈에서 C++로 상속할 수 없고 `AddSpread`도 비가상입니다. 원본을 고치지 않으려고 엔진 쪽 확장점(`ULocalPlayerSubsystem` + `AbilityCommittedCallbacks` / `AbilityEndedCallbacks` + `BlockAbilitiesWithTags`)만 써서 반동과 점사를 붙였습니다.
+`ULyraRangedWeaponInstance`와 `ULyraGameplayAbility_RangedWeapon`에는 `LYRAGAME_API`가 없어 다른 모듈에서 C++로 상속할 수 없고 `AddSpread`도 비가상입니다. 원본 무수정 원칙에 따라 엔진 쪽 확장점(`ULocalPlayerSubsystem` + `AbilityCommittedCallbacks` / `AbilityEndedCallbacks` + `BlockAbilitiesWithTags`)만 써서 반동과 점사를 붙였습니다.
 
 - **데디 서버 동기화 범위**: 반동은 로컬 클라이언트에서만 돌고 바뀐 조준은 Lyra 이동 RPC로 서버에 전달됩니다. Lyra 히트스캔은 클라이언트 타깃 데이터를 서버가 받으므로 새 복제가 필요 없습니다. PIE(Play As Client, 데디 서버)에서 서버 커밋 시점 조준이 클라 그 발 킥 직전 조준과 최대 **0.0027°**(허용 0.01°) 차로 맞음을 확인했습니다. 점사 게이트는 클라이언트에만 있어 조작된 클라이언트는 우회할 수 있습니다(한계).
 
@@ -228,7 +228,7 @@ v0.6 검증 무기(`Sheriff`, 금색, 복제 9개·공유 27개)와 시연 무�
 
 ![PIE 화면: 1차(주황)·2차(청록) 탄착, HUD에 수직 킥 0.450 -> 0.240(PIE 적용)과 반동 비교 결과](Docs/media/v07_pie_recoil.png)
 
-> 벽 탄착 평균(1.93° → 1.09°)은 탄퍼짐 무작위가 섞여 증거로 쓰지 않고(같은 값 2회 실행도 1.67° / 2.08°로 달라짐), 위의 프레임별 반동 궤적을 근거로 씁니다.
+> 벽 탄착 평균(1.93° → 1.09°)은 탄퍼짐 무작위가 섞여 증거로 쓰지 않고(같은 값 2회 실행도 1.67° / 2.08°로 달라짐), 위의 프레임별 반동 궤적을 결정적 증거로 씁니다.
 
 **3점사 생성 무기 검증 (v0.7 검증 무기 `BurstPistol` / 시연 영상 `Scorpion`)**
 
@@ -240,7 +240,7 @@ v0.6 검증 무기(`Sheriff`, 금색, 복제 9개·공유 27개)와 시연 무�
 
 **만들면서 찾은 것**
 - **점사 안 간격이 기본 연사보다 1프레임 짧음**: 기본 9프레임이 점사 안에서는 8프레임(0.1333s). 어빌리티 종료 프레임 안에서 재활성화가 일어나기 때문으로 보고(추정) 시뮬레이터에 반영했습니다.
-- **같은 발인데 쏜 경로에 따라 반동이 0.25° 다름**: 점사 재활성화 발만 subsystem 틱에서 회복 다음에 킥되어 1프레임분 회복(`15°/s × 1/60`)이 더 들어갔습니다. 런타임 틱 순서를 발사 → 회복으로 고쳐 시뮬레이터와 일치시켰습니다.
+- **같은 발인데 쏜 경로에 따라 반동이 0.25° 다름**: 점사 재활성화 발만 subsystem 틱에서 **회복 다음에** 킥되어 1프레임분 회복(`15°/s × 1/60`)이 더 들어갔습니다. 런타임 틱 순서를 발사 → 회복으로 고쳐 시뮬레이터와 일치시켰습니다.
 - **서버 조준 1프레임 늦음 및 같은 프레임 킥 뒤 기록**: 회복 중 발에서 서버 조준이 1프레임 전 값인 경우, 또 서버가 같은 프레임의 이동 RPC를 사격 RPC보다 먼저 처리해 킥 직후 값을 기록하는 경우를 구분해 비교 규칙을 좁게 허용(간격 1틱 무기 제외, 한 발 통째로 어긋나면 불일치)하고 자동화 테스트를 추가했습니다.
 - **루스 태그로는 점사를 못 막음**: 입력 활성화는 `SourceTags`가 비어 `SourceBlockedTags`를 타지 않으므로(스파이크 PIE 확인), 어빌리티 `AssetTags` 차단(`BlockAbilitiesWithTags`)으로 전환했습니다.
 
@@ -248,7 +248,7 @@ v0.6 검증 무기(`Sheriff`, 금색, 복제 9개·공유 27개)와 시연 무�
 
 <details><summary>PIE 실측 검증 · 민감도 버그 재현 (v0.2~v0.3)</summary>
 
-모든 PIE 측정은 고정 60fps(게임 `dt = 1/60`)라 같은 입력이면 같은 결과가 나옵니다.
+모든 PIE 측정은 고정 60fps(게임 `dt = 1/60`)로 결정적입니다.
 
 | 확인한 것 | 방법 | 결과 |
 |---|---|---|
@@ -271,11 +271,11 @@ v0.6 검증 무기(`Sheriff`, 금색, 복제 9개·공유 27개)와 시연 무�
 
 </details>
 
-<details><summary>에이전트 규칙 기반 평가 (v0.4~v0.6): L1/L2 결과와 주의할 점</summary>
+<details><summary>에이전트 규칙 기반 평가 (v0.4~v0.6) — L1/L2 결과와 주의할 점</summary>
 
 에이전트 동작은 LLM 평가 대신 **C++ 규칙 기반 채점(trajectory eval)**으로 검증합니다([`Eval/cases.json`](Eval/cases.json), [`TunerEval.cpp`](Source/LyraTunerEditor/Private/TunerEval.cpp)).
 
-- **L1 (AI 없음, 매번 같은 결과)**: 케이스의 정답 목표 스펙으로 C++ 탐색을 돌려 자동화 테스트로 매번 검증.
+- **L1 (AI 없음, 결정적 테스트)**: 케이스의 정답 목표 스펙으로 C++ 탐색을 돌려 자동화 테스트로 매번 검증.
 - **L2 (실제 에이전트 실행)**: [`Tools/Eval/run_l2.py`](Tools/Eval/run_l2.py)가 `claude -p`(--tools ""로 파일 접근 차단, unreal-mcp만 허용, `ApplyChange`/`CreateWeapon`은 기록만 하고 거부)를 실행하고 JSONL 툴 호출 기록을 `GradeEvalRun`으로 채점.
 
 | 평가 세트 | 케이스 · 규칙 | Opus 1회 결과 | 비고 (기준 조정·한계) |
@@ -329,7 +329,7 @@ v0.6 검증 무기(`Sheriff`, 금색, 복제 9개·공유 27개)와 시연 무�
 |---|---|---|
 | 탐색은 시뮬레이터 사본에서만 | `TunerTargetSearch.cpp`, `TunerSensitivity.cpp` | 값을 바꿔 보느라 에셋을 건드리는 것 |
 | 안전 범위를 C++에서 강제 | `TunerStatOps.cpp` `CheckValue` | 범위 밖 값, NaN (리플렉션 쓰기는 엔진 `ClampMin` 무시) |
-| 승인 창을 C++에서 띄움 | `TunerApproval.cpp` | 사람 확인 없는 적용 |
+| 승인 창을 C++에서 띄움 | `TunerApproval.cpp` | 사람 확인 없는 적용 (**어느 MCP 클라이언트가 불러도 동일**) |
 | 적용 직전 `OldValue` 재검증 | `TunerChangeOps.cpp` `ApplyChange` | 제안 이후 값이 바뀐 낡은 변경안 적용 |
 | 되돌리기 = 뒤집은 변경안 | `MakeRevertProposal` | 기록·승인 없는 되돌리기 |
 | 다중 키 커브 거부 | `TunerSpreadSim.cpp` `FindConstantCurve` | 키 하나만 바꿔 커브 모양을 망가뜨리는 것 |
@@ -383,16 +383,63 @@ v0.6 검증 무기(`Sheriff`, 금색, 복제 9개·공유 27개)와 시연 무�
 **아직 안 된다**
 - 새 무기는 권총 기반 수치 변형·색 변경·반동·점사까지(투사체·새 부품·연사 속도 스탯, 라이플 기반, 픽업 배치, 생성 무기 삭제 툴 없음)
 - 정지 사격 중심(이동·점프 중 사격 검증, 28m 이후 거리 감쇠 실측, 권총 처치 실측, 샷건, 다중 키 커브 조정 없음)
-- 반동은 무작위 없는 고정 킥과 선형 회복뿐(보간·입력 상쇄 없음), 점사 게이트는 클라이언트 전용(서버 권위 검증 없음), 전투 프로필은 에디터·PIE 전용(패키징 빌드 AssetManager 미등록)
+- 반동은 결정적 킥과 선형 회복뿐(보간·입력 상쇄 없음), 점사 게이트는 클라이언트 전용(서버 권위 검증 없음), 전투 프로필은 에디터·PIE 전용(패키징 빌드 AssetManager 미등록)
 - 재장전 뒤 첫 발(첫 발 정확도)은 PIE 비교기에서 아직 제외하지 못함(탄창 내 발 수로 측정). 점사 쿨다운 0(원본) → 점사 변경 뒤 승인 경로 되돌리기는 안전 범위(0.1~1.0s) 보완 필요
 - 검증 범위는 단일 PC 데디 서버 PIE(60fps 고정)까지이며 실제 네트워크 지연 환경은 미검증. 단일 PC(에디터·데디 서버·클라이언트 동시 실행)에서 PIE는 약 20fps로 게임 시간이 실제의 1/3 속도로 흐름(측정값은 `dt = 1/60` 고정이라 영향 없음)
 - 승인 창은 모달(Claude Code MCP 타임아웃 약 300초 내 승인 필요), 허용 목록 훅은 Claude Code 전용, L2 평가는 Opus 1회 실행 기준(재현 분산 미측정)
 
 ---
 
-## 실행 환경
+## 설치 및 사용 방법
 
-Unreal Engine 5.8, Lyra Starter Game, 에디터 플러그인 `ToolsetRegistry`(unreal-mcp), Windows. Lyra 본체와 에셋은 이 저장소에 포함하지 않습니다. PIE 검증은 플러그인의 측정 맵 `/LyraTuner/Maps/L_LyraTunerRange`(시작 지점 1개·정면 10m 벽)에서 돌립니다.
+### 요구 환경
+- Unreal Engine 5.8, Lyra Starter Game, Windows
+- 엔진 내장 플러그인 `ToolsetRegistry`, `ModelContextProtocol` 활성화
+- Claude Code (MCP 클라이언트. 없어도 C++ 시뮬레이터와 자동화 테스트는 동작)
+- 에디터 리비전 컨트롤 연결 (Perforce 등. 에셋 저장과 무기 생성에 필요하며, 연결 없이도 시뮬레이션·탐색·PIE 검증·자동화 테스트는 동작)
+- Lyra 본체와 에셋은 이 저장소에 포함하지 않습니다.
+
+### 1. 플러그인 배치 및 빌드
+1. Lyra Starter Game 프로젝트의 `Plugins/LyraTuner/`에 이 저장소를 넣습니다.
+2. 프로젝트(`.uproject`)에서 `ModelContextProtocol` 플러그인을 켭니다(`ToolsetRegistry`는 `LyraTuner.uplugin`에 의존성으로 포함).
+3. `LyraEditor` 타깃(Development Editor / Win64)으로 빌드하고 에디터를 실행합니다. 에디터가 뜨면 로컬 MCP 서버(`http://127.0.0.1:8000/mcp`)가 함께 열립니다.
+
+### 2. MCP 클라이언트 연결 (Claude Code)
+프로젝트 루트에 `.mcp.json`을 둡니다.
+
+```json
+{
+  "mcpServers": {
+    "unreal-mcp": {
+      "type": "http",
+      "url": "http://127.0.0.1:8000/mcp"
+    }
+  }
+}
+```
+
+범용 MCP 툴(`set_properties` 등)로 무기 값을 우회 수정하는 호출을 막으려면, [`Tools/ClaudeCode/settings.example.json`](Tools/ClaudeCode/settings.example.json)을 프로젝트의 `.claude/settings.json`으로 복사합니다(Python 3 필요).
+
+### 3. 사용 흐름
+1. UE 에디터를 켠 상태에서 Claude Code로 프로젝트 폴더를 엽니다.
+2. 원하는 목표를 입력합니다.
+   - 탄퍼짐: `"라이플 조준 15발 연사 탄퍼짐을 30% 줄이고 PIE에서 확인해 줘"`
+   - 데미지: `"6m 표적을 5발에 처치하도록 라이플 데미지 맞춰 줘"`
+   - 문서 근거: `"VK-30 설정서대로 비조준 정확도 맞춰 줘"`
+   - 새 무기 생성: `"권총 기반, 데미지 40, 탄창 8, 주황색 무기 만들어 줘"`
+   - 반동·점사: `"라이플 10발 누적 수직 반동을 2.5도 이하로 맞춰 줘"` / `"3점사 무기 만들어 줘"`
+3. 변경안(변경 전후 표·근거 문서·제원 표 경고)을 확인한 뒤, 에디터에 뜨는 **승인 대화상자**에서 `예` 또는 `아니오`를 클릭합니다.
+   - `예`를 누를 때만 에셋에 적용·체크아웃·저장되며, PIE가 실행 중이면 다음 발부터 반영됩니다.
+   - PIE 검증은 플러그인의 측정 맵 `/LyraTuner/Maps/L_LyraTunerRange`(시작 지점 1개·정면 10m 벽)에서 자동 실행됩니다.
+
+### 4. AI 없이 테스트 실행
+에디터 메뉴 **Tools → Session Frontend → Automation**에서 `LyraTuner.` 필터로 자동화 테스트 182개를 바로 실행할 수 있습니다.
+
+### 문제 해결
+- **MCP 연결 거부**: 에디터가 아직 뜨는 중일 수 있습니다. 에디터 로딩이 끝난 뒤 다시 요청하세요.
+- **PIE 실측이 시작되지 않음**: 에디터에 저장되지 않은 맵이 열려 있거나 이미 PIE가 실행 중이면 안전을 위해 거부됩니다. 맵을 저장하고 PIE를 종료한 뒤 다시 실행하세요.
+- **저장·무기 생성 실패 (`Revision control is not enabled`)**: 에디터 우측 하단에서 리비전 컨트롤을 연결해야 저장·생성이 동작합니다.
+- **승인 창 시간 초과**: 승인 대화상자는 모달이며, Claude Code의 MCP 호출 제한(약 300초) 안에 응답해야 합니다.
 
 ## 라이선스·상표
 
